@@ -10,9 +10,9 @@ Foundations lesson 6 (<https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/>) expl
 - Lesson 1 uses FastCGI: `httpConfig` entries of the type `fastCgi`, the socket path from the environment variable `FCGI_SOCKET_NAME`, and `FCGX_Accept_r()` in a loop. All addresses arrive at the same loop; `SCRIPT_NAME` tells them apart, `REMOTE_USER` is the account.
 - Lessons 2 and 3 use CivetWeb on `127.0.0.1` behind `reverseProxy`. The app gets the full path, `/local/<appName>/<apiPath>/...`, and the account in `X-Remote-User`. CivetWeb calls the handlers on its own threads: everything they share is under `app->lock`.
 - Live values are server-sent events: a handler that keeps writing `data: ...` lines. Each viewer keeps one thread, so there is a limit (`MAX_VIEWERS`), and the handlers must end when the app stops.
-- A `GET` never changes anything. A `POST` is refused unless its type is `application/json`: that stops other websites from using the reader's login. Never remove that check, and never add `Access-Control-Allow-Origin`.
+- A `GET` never changes anything. A `POST` is refused unless its type is `application/json`: that stops other websites from using the reader's login. Never remove that check, and never add `Access-Control-Allow-Origin`. CivetWeb adds it by itself unless the three `access_control_allow_...` options are empty: keep them empty.
 - Check the length, type and range of everything that comes in, in the C code, also when the page checks it too. Build JSON with Jansson, never with `printf`.
-- The page in lesson 3 is plain HTML, CSS and JavaScript modules, without a build step. It uses relative addresses, shows text with `textContent`, never `innerHTML`, has no inline scripts, and loads nothing from the internet: the camera's Content-Security-Policy blocks most of that anyway.
+- The page in lesson 3 is plain HTML, CSS and JavaScript modules, without a build step. It uses relative addresses, shows text with `textContent`, never `innerHTML`, has no inline scripts, and loads nothing from the internet. The Content-Security-Policy in `index.html` enforces that: the camera sends one with the app's answers, but not with the files in `html/`. No file there may have a name that starts with `api`: the camera sends those addresses to the app.
 
 ## How the apps are built
 
@@ -37,7 +37,7 @@ Foundations lesson 6 (<https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/>) expl
 
 - CivetWeb isn't in the SDK. The `Dockerfile` of lessons 2 and 3 downloads a fixed version and builds it; its functions are in [`include/civetweb.h`](https://github.com/civetweb/civetweb/blob/v1.16/include/civetweb.h) of that version.
 - Official documentation: <https://developer.axis.com/acap/>, the API reference at <https://developer.axis.com/acap/api/native-sdk-api/>, the manifest at <https://developer.axis.com/acap/develop/manifest-schemas/>, and the examples at <https://github.com/AxisCommunications/acap-native-sdk-examples> (`web-server`).
-- How a web server fits in an app: <https://developer.axis.com/acap/develop/web-server-integration/>.
+- How a web server fits in an app: <https://developer.axis.com/acap/how-to-guides/web-server-via-reverse-proxy/>.
 
 ## How the apps are written
 

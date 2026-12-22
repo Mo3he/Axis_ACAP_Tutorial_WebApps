@@ -162,10 +162,15 @@ events.onmessage = (event) =&gt; console.log(event.data);</code></pre></div>
 <p>The result is <code>libcivetweb.a</code>, a <strong>static library</strong>: the <a href="https://github.com/Mo3he/Axis_ACAP_Tutorial_WebApps/blob/main/lessons/02-civetweb/app/Makefile" target="_blank" rel="noopener"><code>Makefile</code></a> links it into the program, so nothing extra has to be installed on the camera. Its license asks you to pass the license text on, so the <code>Dockerfile</code> adds it to the <code>LICENSE</code> file in the package.</p>
 <h3 id="2-start-the-server"><a class="anchor" href="#2-start-the-server" aria-hidden="true">#</a>2. Start the server</h3>
 <div class="code"><span class="lang">c</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>const char* options[] = {&quot;listening_ports&quot;, &quot;127.0.0.1:&quot; PORT, &quot;num_threads&quot;, &quot;15&quot;,
-                         &quot;request_timeout_ms&quot;, &quot;10000&quot;, NULL};
+                         &quot;request_timeout_ms&quot;, &quot;10000&quot;,
+                         // Empty: no other website may use this API. CivetWeb
+                         // allows all of them unless you say so.
+                         &quot;access_control_allow_origin&quot;, &quot;&quot;, &quot;access_control_allow_methods&quot;, &quot;&quot;,
+                         &quot;access_control_allow_headers&quot;, &quot;&quot;, NULL};
 ...
 mg_set_request_handler(server, API &quot;/values$&quot;, on_values, &amp;app);</code></pre></div>
 <p><code>127.0.0.1:</code> in front of the port matters. Without it, the server listens on every address of the camera, and anyone on the network can use it <strong>without a login</strong>.</p>
+<p>The three <code>access_control_allow_...</code> options matter too. Normally, a browser doesn&#39;t let a page from another website read your app&#39;s answers. CivetWeb&#39;s standard setting tells the browser that every website may. Empty values switch that off. When you add a library, look at what it allows by itself.</p>
 <p><code>mg_set_request_handler()</code> connects an address to a function. The app gets the full address, <code>/local/web_civet/api/values</code>, not only the last part.</p>
 <div class="callout important"><strong>Important</strong><p>Other apps on the same camera can also reach <code>127.0.0.1</code>, and they don&#39;t pass the camera&#39;s web server. Don&#39;t offer something there that another app must never do, and pick a port that other apps are unlikely to use.</p>
 </div>
@@ -180,7 +185,7 @@ g_mutex_unlock(&amp;app-&gt;lock);</code></pre></div>
     written    = mg_printf(connection, &quot;data: %s\n\n&quot;, text);
     free(text);
 }</code></pre></div>
-<p><strong>Server-sent events</strong> are a normal HTTP answer that doesn&#39;t end. Its type is <code>text/event-stream</code>, each message is a line that starts with <code>data:</code>, and an empty line ends the message. When the connection breaks, the browser connects again by itself.</p>
+<p><strong>Server-sent events</strong> are a normal HTTP answer that doesn&#39;t end. Its type is <code>text/event-stream</code>, each message is a line that starts with <code>data:</code>, and an empty line ends the message. When the connection breaks, the browser connects again by itself. Only when the answer is an error, such as <code>503</code>, it gives up; the page in lesson 3 handles that.</p>
 <p><code>next_values()</code> waits with <code>g_cond_wait()</code> until the main loop calls <code>g_cond_broadcast()</code>. So the threads sleep between measurements, and all wake up at once when there is a new one.</p>
 <p>Each viewer keeps a thread busy. The server has 15 threads and the app allows 10 viewers, so there are always threads left for short questions. The eleventh viewer gets the status <code>503</code>.</p>
 <h3 id="5-stop-at-once"><a class="anchor" href="#5-stop-at-once" aria-hidden="true">#</a>5. Stop at once</h3>
@@ -190,7 +195,7 @@ g_cond_broadcast(&amp;app.changed);
 mg_stop(server);</code></pre></div>
 <p><code>mg_stop()</code> waits until every thread is done, and a live answer is never done by itself. So the app first tells them to stop, and wakes them up. Without this, the app would hang when you stop it while somebody is watching.</p>
 <h2 id="server-sent-events-or-websockets"><a class="anchor" href="#server-sent-events-or-websockets" aria-hidden="true">#</a>Server-sent events or WebSockets?</h2>
-<p>You may have heard of <strong>WebSockets</strong>, which also send live data. They work through the camera&#39;s reverse proxy too, and CivetWeb supports them. The difference:</p>
+<p>You may have heard of <strong>WebSockets</strong>, which also send live data. They work through the camera&#39;s reverse proxy too, and CivetWeb supports them when you build it with <code>WITH_WEBSOCKET=1</code>. The difference:</p>
 <table>
 <thead>
 <tr>
@@ -206,7 +211,7 @@ mg_stop(server);</code></pre></div>
 </tr>
 <tr>
 <td>Connects again by itself</td>
-<td>Yes</td>
+<td>Yes, except after an error answer</td>
 <td>No, your code must do it</td>
 </tr>
 <tr>
@@ -223,7 +228,7 @@ mg_stop(server);</code></pre></div>
 <p>For values that only go to the browser, server-sent events are simpler and safer. To send something back, use a normal <code>POST</code>, as the next lesson does.</p>
 <h2 id="try-it-yourself"><a class="anchor" href="#try-it-yourself" aria-hidden="true">#</a>Try it yourself</h2>
 <ol>
-<li><strong>One more value.</strong> Add the camera&#39;s uptime in seconds to each measurement. The first number in the file <code>/proc/uptime</code> has it.</li>
+<li><strong>One more value.</strong> Add the camera&#39;s uptime in whole seconds to each measurement. The first number in the file <code>/proc/uptime</code> has it.</li>
 <li><strong>Ten minutes.</strong> Keep ten minutes of history instead of one. How large does the answer of <code>api/history</code> get?</li>
 <li><strong>Too many.</strong> Set <code>MAX_VIEWERS</code> to 1, and open two live connections. What does the second one get?</li>
 </ol>
@@ -232,10 +237,11 @@ mg_stop(server);</code></pre></div>
 <p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/02-civetweb/app/main.c, which code runs on the main loop and which on CivetWeb&#39;s threads? Follow one measurement from on_second() to a browser, and say where each lock is taken.</code></pre></div>
 <p><strong>Change it.</strong> This is exercise 1 from <em>Try it yourself</em>. In <strong>Agent</strong> mode:</p>
-<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/02-civetweb, add the camera&#39;s uptime in seconds, from /proc/uptime, to every measurement, so all three addresses show it. Then build the lesson with ./build.sh and fix any errors.</code></pre></div>
+<div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/02-civetweb, add the camera&#39;s uptime in whole seconds, from /proc/uptime, to every measurement, so all three addresses show it. Then build the lesson with ./build.sh and fix any errors.</code></pre></div>
 <p><strong>Check its work</strong> before you keep it:</p>
 <ul>
 <li>The value is in <code>Values</code> and in <code>to_json()</code>, so it shows up in all three addresses.</li>
+<li>The uptime is a whole number (<code>json_int_t</code>, with <code>s:I</code>), as <code>time</code> is. The app writes numbers with a point in 4 digits only, which is too few for an uptime.</li>
 <li>The file is read in <code>measure()</code>, before the lock is taken.</li>
 <li>The app still answers when the file can&#39;t be read.</li>
 </ul>

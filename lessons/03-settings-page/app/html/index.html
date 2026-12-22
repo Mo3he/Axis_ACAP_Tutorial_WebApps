@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Scripts, styles and data come from the camera only, whatever ends up in the page. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
     <title>Load monitor</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>

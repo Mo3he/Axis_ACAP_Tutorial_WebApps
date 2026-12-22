@@ -61,7 +61,7 @@ A lesson can have a fill-in-the-TODO exercise. List the pieces to take out of th
 npm run site          # regenerate docs/ and commit it with your change
 ```
 
-Install and run the lessons you changed on a camera with an SD card, check its log, and update `CHANGELOG.md`. `tools/devtest.sh` runs every lesson on real cameras and checks its log.
+Install and run the lessons you changed on a camera, check its log, and update `CHANGELOG.md`. `tools/devtest.sh` runs every lesson on real cameras and checks its log.
 
 ## Adding a track
 

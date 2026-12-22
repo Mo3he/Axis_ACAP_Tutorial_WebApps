@@ -89,8 +89,20 @@ static int send_json(struct mg_connection* connection, json_t* json) {
     return 200;  // tells CivetWeb that the request has been answered
 }
 
+// These addresses only answer questions. FALSE after refusing another method.
+static gboolean is_get(struct mg_connection* connection) {
+    if (g_str_equal(mg_get_request_info(connection)->request_method, "GET")) {
+        return TRUE;
+    }
+    mg_send_http_error(connection, 405, "Use GET");
+    return FALSE;
+}
+
 static int on_values(struct mg_connection* connection, void* user_data) {
     App* app = user_data;
+    if (!is_get(connection)) {
+        return 405;
+    }
     g_mutex_lock(&app->lock);
     Values newest = app->history[app->count - 1];
     g_mutex_unlock(&app->lock);
@@ -98,7 +110,10 @@ static int on_values(struct mg_connection* connection, void* user_data) {
 }
 
 static int on_history(struct mg_connection* connection, void* user_data) {
-    App* app     = user_data;
+    App* app = user_data;
+    if (!is_get(connection)) {
+        return 405;
+    }
     json_t* list = json_array();
     g_mutex_lock(&app->lock);
     for (int i = 0; i < app->count; i++) {
@@ -136,6 +151,9 @@ static gboolean count_viewer(App* app, int change) {
 // An answer without an end: a line "data: ..." for each measurement.
 static int on_live(struct mg_connection* connection, void* user_data) {
     App* app = user_data;
+    if (!is_get(connection)) {
+        return 405;
+    }
     if (!count_viewer(app, +1)) {
         mg_send_http_error(connection, 503, "Too many viewers");
         return 503;
@@ -169,7 +187,11 @@ int main(void) {
     on_second(&app);  // so there is always a measurement
 
     const char* options[] = {"listening_ports", "127.0.0.1:" PORT, "num_threads", "15",
-                             "request_timeout_ms", "10000", NULL};
+                             "request_timeout_ms", "10000",
+                             // Empty: no other website may use this API. CivetWeb
+                             // allows all of them unless you say so.
+                             "access_control_allow_origin", "", "access_control_allow_methods", "",
+                             "access_control_allow_headers", "", NULL};
     struct mg_callbacks callbacks = {0};
     mg_init_library(0);
     struct mg_context* server = mg_start(&callbacks, NULL, options);

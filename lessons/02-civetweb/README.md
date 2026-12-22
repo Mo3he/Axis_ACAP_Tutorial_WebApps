@@ -144,12 +144,18 @@ The result is `libcivetweb.a`, a **static library**: the [`Makefile`](app/Makefi
 
 ```c
 const char* options[] = {"listening_ports", "127.0.0.1:" PORT, "num_threads", "15",
-                         "request_timeout_ms", "10000", NULL};
+                         "request_timeout_ms", "10000",
+                         // Empty: no other website may use this API. CivetWeb
+                         // allows all of them unless you say so.
+                         "access_control_allow_origin", "", "access_control_allow_methods", "",
+                         "access_control_allow_headers", "", NULL};
 ...
 mg_set_request_handler(server, API "/values$", on_values, &app);
 ```
 
 `127.0.0.1:` in front of the port matters. Without it, the server listens on every address of the camera, and anyone on the network can use it **without a login**.
+
+The three `access_control_allow_...` options matter too. Normally, a browser doesn't let a page from another website read your app's answers. CivetWeb's standard setting tells the browser that every website may. Empty values switch that off. When you add a library, look at what it allows by itself.
 
 `mg_set_request_handler()` connects an address to a function. The app gets the full address, `/local/web_civet/api/values`, not only the last part.
 
@@ -176,7 +182,7 @@ while (written > 0 && next_values(app, &sent, &values)) {
 }
 ```
 
-**Server-sent events** are a normal HTTP answer that doesn't end. Its type is `text/event-stream`, each message is a line that starts with `data:`, and an empty line ends the message. When the connection breaks, the browser connects again by itself.
+**Server-sent events** are a normal HTTP answer that doesn't end. Its type is `text/event-stream`, each message is a line that starts with `data:`, and an empty line ends the message. When the connection breaks, the browser connects again by itself. Only when the answer is an error, such as `503`, it gives up; the page in lesson 3 handles that.
 
 `next_values()` waits with `g_cond_wait()` until the main loop calls `g_cond_broadcast()`. So the threads sleep between measurements, and all wake up at once when there is a new one.
 
@@ -195,12 +201,12 @@ mg_stop(server);
 
 ## Server-sent events or WebSockets?
 
-You may have heard of **WebSockets**, which also send live data. They work through the camera's reverse proxy too, and CivetWeb supports them. The difference:
+You may have heard of **WebSockets**, which also send live data. They work through the camera's reverse proxy too, and CivetWeb supports them when you build it with `WITH_WEBSOCKET=1`. The difference:
 
 | | Server-sent events | WebSockets |
 | --- | --- | --- |
 | Direction | From the app to the browser | Both ways |
-| Connects again by itself | Yes | No, your code must do it |
+| Connects again by itself | Yes, except after an error answer | No, your code must do it |
 | Kind of request | A normal one | A special one, that changes to another protocol |
 | Other websites | The browser keeps the answer from them | Your app must check the `Origin` header itself |
 
@@ -208,7 +214,7 @@ For values that only go to the browser, server-sent events are simpler and safer
 
 ## Try it yourself
 
-1. **One more value.** Add the camera's uptime in seconds to each measurement. The first number in the file `/proc/uptime` has it.
+1. **One more value.** Add the camera's uptime in whole seconds to each measurement. The first number in the file `/proc/uptime` has it.
 2. **Ten minutes.** Keep ten minutes of history instead of one. How large does the answer of `api/history` get?
 3. **Too many.** Set `MAX_VIEWERS` to 1, and open two live connections. What does the second one get?
 
@@ -225,12 +231,13 @@ In lessons/02-civetweb/app/main.c, which code runs on the main loop and which on
 **Change it.** This is exercise 1 from *Try it yourself*. In **Agent** mode:
 
 ```text
-In lessons/02-civetweb, add the camera's uptime in seconds, from /proc/uptime, to every measurement, so all three addresses show it. Then build the lesson with ./build.sh and fix any errors.
+In lessons/02-civetweb, add the camera's uptime in whole seconds, from /proc/uptime, to every measurement, so all three addresses show it. Then build the lesson with ./build.sh and fix any errors.
 ```
 
 **Check its work** before you keep it:
 
 - The value is in `Values` and in `to_json()`, so it shows up in all three addresses.
+- The uptime is a whole number (`json_int_t`, with `s:I`), as `time` is. The app writes numbers with a point in 4 digits only, which is too few for an uptime.
 - The file is read in `measure()`, before the lock is taken.
 - The app still answers when the file can't be read.
 

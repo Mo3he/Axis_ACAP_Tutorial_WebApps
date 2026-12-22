@@ -45,6 +45,7 @@ typedef struct {
     Settings settings;
     int waited;  // seconds since the last measurement
     AXParameter* params;
+    GMutex saving;  // held while settings are stored
 } App;
 
 static Values measure(void) {
@@ -115,8 +116,20 @@ static int send_error(struct mg_connection* connection, int status, const char* 
     return status;
 }
 
+// FALSE after refusing another method than GET.
+static gboolean is_get(struct mg_connection* connection) {
+    if (g_str_equal(mg_get_request_info(connection)->request_method, "GET")) {
+        return TRUE;
+    }
+    send_error(connection, 405, "Use GET");
+    return FALSE;
+}
+
 static int on_history(struct mg_connection* connection, void* user_data) {
-    App* app     = user_data;
+    App* app = user_data;
+    if (!is_get(connection)) {
+        return 405;
+    }
     json_t* list = json_array();
     g_mutex_lock(&app->lock);
     for (int i = 0; i < app->count; i++) {
@@ -126,14 +139,19 @@ static int on_history(struct mg_connection* connection, void* user_data) {
     return send_json(connection, list);
 }
 
-// Waits for a measurement the viewer hasn't had yet. FALSE when the app stops.
-static gboolean next_values(App* app, unsigned* sent, Values* values) {
+// Waits for a measurement the viewer hasn't had yet, for up to a second.
+// FALSE when the app stops. *is_new tells whether there is one.
+static gboolean next_values(App* app, unsigned* sent, Values* values, gboolean* is_new) {
+    gint64 until = g_get_monotonic_time() + G_USEC_PER_SEC;
     g_mutex_lock(&app->lock);
     while (app->number == *sent && !app->stopping) {
-        g_cond_wait(&app->changed, &app->lock);  // unlocks while it waits
+        if (!g_cond_wait_until(&app->changed, &app->lock, until)) {
+            break;
+        }
     }
-    *sent           = app->number;
-    *values         = app->history[app->count - 1];
+    *is_new        = app->number != *sent;
+    *sent          = app->number;
+    *values        = app->history[app->count - 1];
     gboolean go_on = !app->stopping;
     g_mutex_unlock(&app->lock);
     return go_on;
@@ -154,9 +172,11 @@ static gboolean count_viewer(App* app, int change) {
 // An answer without an end: a line "data: ..." for each measurement.
 static int on_live(struct mg_connection* connection, void* user_data) {
     App* app = user_data;
+    if (!is_get(connection)) {
+        return 405;
+    }
     if (!count_viewer(app, +1)) {
-        mg_send_http_error(connection, 503, "Too many viewers");
-        return 503;
+        return send_error(connection, 503, "Too many viewers");
     }
     int written = mg_printf(connection,
                             "HTTP/1.1 200 OK\r\n"
@@ -166,8 +186,14 @@ static int on_live(struct mg_connection* connection, void* user_data) {
                             "\r\n");
     unsigned sent = 0;
     Values values;
-    // Writing fails once the browser has gone.
-    while (written > 0 && next_values(app, &sent, &values)) {
+    gboolean is_new;
+    // Writing fails once the browser has gone. So write something every
+    // second, also without a new measurement: a line with only a colon.
+    while (written > 0 && next_values(app, &sent, &values, &is_new)) {
+        if (!is_new) {
+            written = mg_printf(connection, ":\n\n");
+            continue;
+        }
         char* text = to_text(to_json(&values));
         written    = mg_printf(connection, "data: %s\n\n", text);
         free(text);
@@ -204,7 +230,7 @@ static const char* read_settings(json_t* json, Settings* settings) {
         return "The time between measurements must be 1 to 10 whole seconds";
     }
     g_strlcpy(settings->name, name, sizeof(settings->name));
-    settings->limit = json_number_value(limit);
+    settings->limit = (int)(json_number_value(limit) * 10 + 0.5) / 10.0;  // one decimal, as in the page
     settings->every = (int)json_integer_value(every);
     return NULL;
 }
@@ -247,13 +273,18 @@ static int save_settings(App* app, struct mg_connection* connection) {
         return send_error(connection, 400, wrong);
     }
 
-    // One save at a time: the lock is held until the settings are stored.
-    g_mutex_lock(&app->lock);
+    // One save at a time. Storing can take a while, so it has a lock of its own:
+    // measurements and live values go on.
+    g_mutex_lock(&app->saving);
     gboolean stored = store(app, &settings);
     if (stored) {
+        g_mutex_lock(&app->lock);
         app->settings = settings;
+        g_mutex_unlock(&app->lock);
+    } else {
+        store(app, &app->settings);  // put the old ones back, so they don't get mixed
     }
-    g_mutex_unlock(&app->lock);
+    g_mutex_unlock(&app->saving);
     if (!stored) {
         return send_error(connection, 500, "Could not save the settings");
     }
@@ -303,7 +334,7 @@ static gboolean on_signal(gpointer loop) {
 
 int main(void) {
     openlog(APP_NAME, LOG_PID, LOG_USER);
-    static App app;  // all zero: the lock needs no other start value
+    static App app;  // all zero: the locks need no other start value
     GError* error = NULL;
     app.params    = ax_parameter_new(APP_NAME, &error);
     if (!app.params) {
@@ -315,7 +346,11 @@ int main(void) {
     on_second(&app);
 
     const char* options[] = {"listening_ports", "127.0.0.1:" PORT, "num_threads", "15",
-                             "request_timeout_ms", "10000", NULL};
+                             "request_timeout_ms", "10000",
+                             // Empty: no other website may use this API. CivetWeb
+                             // allows all of them unless you say so.
+                             "access_control_allow_origin", "", "access_control_allow_methods", "",
+                             "access_control_allow_headers", "", NULL};
     struct mg_callbacks callbacks = {0};
     mg_init_library(0);
     struct mg_context* server = mg_start(&callbacks, NULL, options);

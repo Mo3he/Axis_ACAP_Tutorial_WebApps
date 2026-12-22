@@ -55,7 +55,7 @@ The repository is set up for VS Code and AI coding assistants such as GitHub Cop
 
 ## Configuration
 
-The apps of lessons 1 and 3 have settings, which you change on their own page (lesson 3), through their API, or with `cam.sh set`. The lesson pages describe every setting. The tools read the same environment variables as in the [Foundations repository](https://github.com/Mo3he/Axis_ACAP_Tutorials#configuration).
+The apps of lessons 1 and 3 have settings, which you change on their own page (lesson 3), through their API, or with `cam.sh set` (then restart the lesson 3 app: it reads its settings when it starts). The lesson pages describe every setting. The tools read the same environment variables as in the [Foundations repository](https://github.com/Mo3he/Axis_ACAP_Tutorials#configuration).
 
 ## Ports & security
 
@@ -115,7 +115,7 @@ The packages and `out/device-tests.json` go on a draft GitHub release, which the
 - Tutorials website: <https://axis.mohome.net/Axis_ACAP_Tutorial_WebApps/>
 - Foundations: <https://axis.mohome.net/Axis_ACAP_Tutorials/>
 - ACAP documentation: <https://developer.axis.com/acap/>
-- Web server integration: <https://developer.axis.com/acap/develop/web-server-integration/>
+- Web server integration: <https://developer.axis.com/acap/how-to-guides/web-server-via-reverse-proxy/>
 - CivetWeb: <https://github.com/civetweb/civetweb>
 - ACAP Native SDK examples: <https://github.com/AxisCommunications/acap-native-sdk-examples>
 - More Axis projects: <https://axis.mohome.net/>

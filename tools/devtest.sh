@@ -77,13 +77,6 @@ log_has() {
 # True when path $1 on the camera answers with text $2.
 answers() { api "$1" | grep -q -- "$2"; }
 
-# True when the camera lists an event declared by app $1.
-event_declared() {
-	api /vapix/services -H 'Content-Type: application/soap+xml' \
-		-d '<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body><GetEventInstances xmlns="http://www.axis.com/vapix/ws/event1"/></s:Body></s:Envelope>' |
-		grep -q "<$1"
-}
-
 tested_archs=()
 for spec in "${CAMS[@]}"; do
 	camera "$spec"

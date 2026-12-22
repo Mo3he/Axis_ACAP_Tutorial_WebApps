@@ -13,7 +13,7 @@ code: yes
 - How to replace the camera's standard settings window with **your own page**
 - How to split a page in small **JavaScript modules**, without a framework or a build step
 - How to save a form without loading the page again, and show what's wrong
-- How to check settings in the app, and save **all of them or none**
+- How to check settings in the app, and save **none of them** when one is wrong
 - How to show text from others without running it
 
 ## The idea
@@ -25,7 +25,7 @@ This app is the load monitor of lesson 2, now with a page. It shows the load as 
 | Setting | Meaning | Allowed |
 | --- | --- | --- |
 | Name | The title of the page | 1 to 40 characters |
-| Load limit | Above it, the load turns red | 0.1 to 100 |
+| Load limit | Above it, the load turns red | 0.1 to 100, with one decimal |
 | Seconds between measurements | How often the app measures | 1 to 10 |
 
 Two parts work together. The **page** in `app/html/` runs in your browser, and the **API** in `app/main.c` runs on the camera:
@@ -149,7 +149,13 @@ import { getHistory, getSettings, saveSettings, watch } from "./server.js";
 
 With `type="module"`, a script can import functions from other files. Every current browser can do this by itself, so there is nothing to build. `server.js` knows the addresses, `chart.js` knows how to draw, and `app.js` connects them to the page.
 
-All scripts are files of their own. That's not only tidy: the camera sends a rule with every answer from the app, the **Content-Security-Policy**, which tells browsers to run scripts from the camera but not scripts written inside a page. For the same reason the page loads nothing from the internet. It would also fail on a camera without internet.
+All scripts are files of their own, and the page says that nothing else may run:
+
+```html
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+```
+
+This rule, the **Content-Security-Policy**, tells the browser to use scripts, styles and data only from the camera. A script written inside the page doesn't run, so even if somebody gets HTML into it, it stays harmless. It also means that the page loads nothing from the internet, which would fail on a camera without internet anyway. The camera sends such a rule with the answers of your app, but not with the files in `html/`, so the page needs its own.
 
 ### 3. Talk to the app
 
@@ -166,10 +172,12 @@ The address is relative, without a slash in front, so it belongs to the folder t
 ```js
 form.addEventListener("submit", async (event) => {
   event.preventDefault(); // no page load: the script sends the settings
-  button.disabled = true;
+  if (saving) return;
+  saving = button.disabled = true;
+  typed = false;
 ```
 
-While the request is on its way, the button is off, so a double click doesn't save twice. When it works, the page uses the settings that the app sent back, not the ones it sent: what you see is what is stored. When it fails, the text stays in the form and the button comes back, so you can correct it.
+While the request is on its way, `saving` and the button make sure that a double click doesn't save twice. You can go on typing: `typed` remembers that, and then the answer doesn't overwrite the form. When it works, the page uses the settings that the app sent back, not the ones it sent: what you see is what is stored. When it fails, the text stays in the form and the button comes back, so you can correct it.
 
 ### 5. Text is text
 
@@ -179,7 +187,7 @@ $("name").textContent = document.title = settings.name;
 
 `textContent` shows the name as it is. With `innerHTML`, the browser would read it as HTML, and a name such as `<img src=x onerror=...>` would run a script in the browser of every administrator who opens the page.
 
-### 6. All settings or none
+### 6. None of them when one is wrong
 
 ```c
 const char* wrong = json ? read_settings(json, &settings) : "Send the settings as JSON";
@@ -191,13 +199,13 @@ if (wrong) {
 
 `read_settings()` checks all three settings before anything changes, and returns the reason when one is wrong. So a mistake in one never leaves you with half of the new settings.
 
-`store()` then saves them with `ax_parameter_set()`. At the next start, `load_settings()` runs the same checks on the stored values, and uses the standard ones if somebody has put something else there.
+`store()` then saves them with `ax_parameter_set()`, one after the other. If that goes wrong halfway, the app writes the old ones back. Storing can take a while, so it has a lock of its own, and the live values go on. At the next start, `load_settings()` runs the same checks on the stored values, and uses the standard ones if somebody has put something else there.
 
 ## Try it yourself
 
 1. **Highest.** Show the highest load in the chart next to the memory. The page has everything it needs, so the app doesn't change.
-2. **Another setting.** Add a memory limit: in the manifest, in `Settings`, in both checks, and in the form.
-3. **Viewers may look.** Give people without administrator rights a page with only the chart. Which addresses need another access level, and what do you do with `api/settings`?
+2. **Another setting.** Add a memory limit: in the manifest, in `Settings`, in the form, and in everything that reads, checks, stores or sends the settings: search for `every` in `main.c` and `app.js` to find all the places.
+3. **Standard values.** Add a button that fills the form with the standard settings, but doesn't save them yet.
 
 ## Build it with AI
 
@@ -240,14 +248,14 @@ A script didn't load. Open the browser's developer tools (F12) and look for a re
 <details>
 <summary><code>No connection to the app</code></summary>
 
-The page is open, but the app doesn't answer. Check that it runs, and read its log. The page keeps trying by itself.
+The page is open, but the app doesn't answer. Check that it runs, and read its log. Ten others watching at the same time also gives this message. The page keeps trying by itself.
 
 </details>
 
 <details>
 <summary>Your change in the page doesn't show</summary>
 
-The browser may still have the old file. Reload with Ctrl+Shift+R (Cmd+Shift+R on a Mac). Did you build and install again?
+The page's files are in the package: build and install the app again, and then reload the page.
 
 </details>
 
