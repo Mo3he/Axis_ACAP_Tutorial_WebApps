@@ -1,0 +1,14 @@
+{
+  "repo": "Mo3he/Axis_ACAP_Tutorial_WebApps",
+  "hue": 90,
+  "hub": {
+    "repo": "Mo3he/Axis_ACAP_Tutorials"
+  },
+  "title": "Web apps on Axis devices | Learn ACAP",
+  "shortTitle": "Web apps",
+  "kicker": "Learn ACAP · Web apps track",
+  "heroTitle": "Build a <span>web API and page</span>",
+  "description": "Give your app a web API behind the camera's login, live values in the browser, and a settings page of its own. Every lesson is a small app in C.",
+  "startButton": "Start lesson 1: FastCGI",
+  "lessonsHeading": "Lessons"
+}

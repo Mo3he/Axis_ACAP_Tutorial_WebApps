@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "2.0.0",
+  "acapPackageConf": {
+    "setup": {
+      "appName": "web_fcgi",
+      "friendlyName": "Web 1 FastCGI",
+      "vendor": "Your name",
+      "vendorId": "0000000000",
+      "vendorUrl": "https://example.com",
+      "version": "1.0.0",
+      "runMode": "respawn",
+      "compatibleOsVersions": [{ "min": "11.11", "max": "13" }]
+    },
+    "configuration": {
+      "httpConfig": [
+        { "name": "status.cgi", "type": "fastCgi", "access": "viewer" }
+      ],
+      "paramConfig": [{ "name": "Label", "default": "Front door", "type": "string" }]
+    }
+  }
+}

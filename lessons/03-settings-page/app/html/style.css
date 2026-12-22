@@ -1,0 +1,88 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f6fa, #0d121a);
+  --panel: light-dark(#fff, #161e2a);
+  --ink: light-dark(#152033, #eef2f9);
+  --muted: light-dark(#4f5d70, #b0bccc);
+  --line: light-dark(#d5dce6, #2f3b4b);
+  --accent: light-dark(#1553c7, #8db6ff);
+  --on-accent: light-dark(#fff, #0d121a);
+  --alarm: light-dark(#b3261e, #ff9c94);
+  font: 100%/1.5 system-ui, sans-serif;
+}
+body {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  background: var(--bg);
+  color: var(--ink);
+}
+main {
+  max-width: 40rem;
+  margin: auto;
+}
+section {
+  margin-bottom: 1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--panel);
+}
+h1,
+h2 {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 1.1rem;
+}
+#connection,
+#memory {
+  color: var(--muted);
+  font-weight: normal;
+}
+#load {
+  font-size: 2rem;
+}
+.high {
+  color: var(--alarm);
+}
+svg {
+  width: 100%;
+  height: auto;
+}
+.values {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.limit {
+  stroke: var(--alarm);
+  stroke-dasharray: 6 4;
+}
+form {
+  display: grid;
+  gap: 0.8rem;
+}
+label {
+  display: grid;
+  gap: 0.2rem;
+}
+input,
+button {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font: inherit;
+}
+button {
+  justify-self: start;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+button:disabled {
+  opacity: 0.5;
+}
+#message {
+  min-height: 1.5em;
+  margin: 0;
+}

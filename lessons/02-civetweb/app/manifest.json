@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "2.0.0",
+  "acapPackageConf": {
+    "setup": {
+      "appName": "web_civet",
+      "friendlyName": "Web 2 CivetWeb",
+      "vendor": "Your name",
+      "vendorId": "0000000000",
+      "vendorUrl": "https://example.com",
+      "version": "1.0.0",
+      "runMode": "respawn",
+      "compatibleOsVersions": [{ "min": "11.11", "max": "13" }]
+    },
+    "configuration": {
+      "reverseProxy": [
+        { "apiPath": "api", "target": "http://localhost:2311", "access": "viewer" }
+      ]
+    }
+  }
+}

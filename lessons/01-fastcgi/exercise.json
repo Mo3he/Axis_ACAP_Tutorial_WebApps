@@ -1,0 +1,34 @@
+{
+  "steps": [
+    {
+      "file": "app/manifest.json",
+      "cut": ",\n        { \"name\": \"label.cgi\", \"type\": \"fastCgi\", \"access\": \"admin\" }",
+      "todo": "Add the address label.cgi to httpConfig, for administrators only.",
+      "hint": "It looks like the entry for status.cgi, with another name and access. A comma goes between the two."
+    },
+    {
+      "file": "app/main.c",
+      "cut": "    if (length > MAX_BODY) {\n        return NULL;\n    }",
+      "todo": "Return NULL when the body is longer than MAX_BODY bytes.",
+      "hint": "FCGX_GetStr() has read at most MAX_BODY + 1 bytes, and length says how many."
+    },
+    {
+      "file": "app/main.c",
+      "cut": "    if (length < 1 || length > MAX_LABEL) {\n        return FALSE;\n    }",
+      "todo": "Return FALSE when the label has less than 1 or more than MAX_LABEL characters.",
+      "hint": "length counts characters, not bytes: an å is one character, but two bytes."
+    },
+    {
+      "file": "app/main.c",
+      "cut": "    if (!g_str_has_prefix(variable(request, \"CONTENT_TYPE\"), \"application/json\")) {\n        send_error(request, \"415 Unsupported Media Type\", \"Send application/json\");\n        return;\n    }",
+      "todo": "Refuse a request that isn't application/json: answer with the status 415 Unsupported Media Type and the text Send application/json, and return.",
+      "hint": "variable(request, \"CONTENT_TYPE\") gives the type, which can have more behind it, such as a character set. So compare only the start, with g_str_has_prefix()."
+    },
+    {
+      "file": "app/main.c",
+      "cut": "        answer(&app, &request);\n        FCGX_Finish_r(&request);",
+      "todo": "Answer the request with answer(), and then send the answer with FCGX_Finish_r().",
+      "hint": "Both take &request, and answer() also needs &app."
+    }
+  ]
+}

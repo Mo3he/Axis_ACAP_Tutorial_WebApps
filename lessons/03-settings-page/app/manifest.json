@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "2.0.0",
+  "acapPackageConf": {
+    "setup": {
+      "appName": "web_page",
+      "friendlyName": "Web 3 Settings page",
+      "vendor": "Your name",
+      "vendorId": "0000000000",
+      "vendorUrl": "https://example.com",
+      "version": "1.0.0",
+      "runMode": "respawn",
+      "compatibleOsVersions": [{ "min": "11.11", "max": "13" }]
+    },
+    "configuration": {
+      "settingPage": "index.html",
+      "reverseProxy": [
+        { "apiPath": "api", "target": "http://localhost:2312", "access": "admin" }
+      ],
+      "paramConfig": [
+        { "name": "Name", "default": "Load monitor", "type": "hidden:string" },
+        { "name": "Limit", "default": "2", "type": "hidden:string" },
+        { "name": "Every", "default": "1", "type": "hidden:string" }
+      ]
+    }
+  }
+}
