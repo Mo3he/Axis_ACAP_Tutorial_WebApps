@@ -236,6 +236,9 @@ The chart stays empty. Here is the browser's console, and the app's log:
 <paste the lines>
 ```
 
+> [!NOTE]
+> **What we saw.** Claude changed only `app.js`, and the page worked without a fix from us. With the load above the limit, our page said `above the limit, highest 3.64, 525 MB memory available`, next to a current load of 2.40. The code takes the highest value from `history`, the measurements the chart draws, and writes it with `textContent`. The build doesn't check JavaScript: `./build.sh` also succeeds with a mistake in `app.js`. So open the page after a change like this one.
+
 ## If something goes wrong
 
 <details>
