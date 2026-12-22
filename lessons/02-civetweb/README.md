@@ -248,6 +248,9 @@ The live values stop after a while. Here is the app's log:
 <paste the log lines>
 ```
 
+> [!NOTE]
+> **What we saw.** Claude's change built and worked without a fix from us. On our camera, `api/values` answered `{"time":1797953750,"load":3.4,"memory":517,"uptime":188638}`, and each measurement in `api/history` and `api/live` had an `uptime` too, one higher every second. The change is small because `to_json()` makes the JSON for all three addresses. When `/proc/uptime` can't be read, the code sends 0, which looks like a camera that has just started.
+
 ## If something goes wrong
 
 <details>
