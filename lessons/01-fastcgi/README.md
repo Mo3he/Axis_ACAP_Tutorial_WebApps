@@ -310,6 +310,9 @@ status.cgi doesn't answer. Here is the app's log:
 <paste the log lines>
 ```
 
+> [!NOTE]
+> **What we saw.** Claude's change built and worked without a fix from us. On our camera, `status.cgi` answered with `"available_mb": 520` next to the other values, and `label.cgi` worked as before. The prompt doesn't name the new value, so your assistant may choose another name. When `/proc/meminfo` can't be read, the code sends `-1` and logs a warning. We didn't see that happen on a camera.
+
 ## If something goes wrong
 
 <details>
