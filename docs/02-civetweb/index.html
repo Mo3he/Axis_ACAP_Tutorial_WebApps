@@ -128,7 +128,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=web_civet&quot;
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i web_civet</code></pre></div>
-</div></div><p>The first build takes a little longer, because it also downloads and compiles CivetWeb.</p>
+</div></div>
+<p>The first build takes a little longer, because it also downloads and compiles CivetWeb.</p>
 <h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <p>The app logs that it listens:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>web_civet[687070]: Listening on 127.0.0.1:2311</code></pre></div>
@@ -252,14 +253,22 @@ mg_stop(server);</code></pre></div>
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary><code>Could not listen on port 2311</code></summary><p>Another program uses the port. Choose another number, and change it in both places: <code>PORT</code> in <code>main.c</code> and <code>target</code> in <code>manifest.json</code>.</p>
-</details><details>
-<summary>The camera answers 503</summary><p>The app isn&#39;t running, or ten others are watching <code>api/live</code> already.</p>
-</details><details>
-<summary>The camera answers 404</summary><p>The request reached the app, but it has no function for that address. Compare the address with the <code>mg_set_request_handler()</code> lines, and remember that <code>$</code> means the end of the address.</p>
-</details><details>
-<summary>The build stops at <code>git clone</code></summary><p>The build needs the internet to get CivetWeb. Behind a company proxy, Docker needs the proxy&#39;s address too.</p>
-</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<summary><code>Could not listen on port 2311</code></summary>
+<p>Another program uses the port. Choose another number, and change it in both places: <code>PORT</code> in <code>main.c</code> and <code>target</code> in <code>manifest.json</code>.</p>
+</details>
+<details>
+<summary>The camera answers 503</summary>
+<p>The app isn&#39;t running, or ten others are watching <code>api/live</code> already.</p>
+</details>
+<details>
+<summary>The camera answers 404</summary>
+<p>The request reached the app, but it has no function for that address. Compare the address with the <code>mg_set_request_handler()</code> lines, and remember that <code>$</code> means the end of the address.</p>
+</details>
+<details>
+<summary>The build stops at <code>git clone</code></summary>
+<p>The build needs the internet to get CivetWeb. Behind a company proxy, Docker needs the proxy&#39;s address too.</p>
+</details>
+<h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
 <p>Axis&#39;s own example code for the parts, to compare with:</p>
 <ul>
 <li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/web-server/reverse-proxy-using-fixed-port" target="_blank" rel="noopener"><code>reverse-proxy-using-fixed-port</code></a>: CivetWeb behind the reverse proxy, with one page and no live values.</li>

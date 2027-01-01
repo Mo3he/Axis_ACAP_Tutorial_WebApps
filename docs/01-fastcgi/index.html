@@ -129,7 +129,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=web_fcgi&quot;
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i web_fcgi</code></pre></div>
-</div></div><h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
+</div></div>
+<h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <p>The app logs this:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>web_fcgi[679103]: Waiting for requests on /usr/local/packages/web_fcgi/html/web_fcgi_fcgi.socket</code></pre></div>
 <p>That&#39;s the socket file. The camera chose its name. Now ask for the status:</p>
@@ -209,28 +210,35 @@ if (length &gt; MAX_BODY) {
 <p>Would you rather write the code than read it? The <code>exercise</code> folder is this lesson&#39;s app with the important pieces taken out, and a <code>TODO</code> comment where each one was. Fill them in, with <em>How the code works</em> above as your guide, then build it. Install and start it the same way as above, with the package from the <code>exercise</code> folder:</p>
 <div class="code"><span class="lang">sh</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>cd ~/acap/Axis_ACAP_Tutorial_WebApps/lessons/01-fastcgi/exercise
 ./build.sh</code></pre></div>
-<!-- exercise-steps --><ol>
+<!-- exercise-steps -->
+<ol>
 <li><p><code>app/manifest.json</code>: Add the address label.cgi to httpConfig, for administrators only.</p>
-<details><summary>Hint</summary><p>It looks like the entry for status.cgi, with another name and access. A comma goes between the two.</p>
+<details><summary>Hint</summary>
+<p>It looks like the entry for status.cgi, with another name and access. A comma goes between the two.</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Return NULL when the body is longer than MAX_BODY bytes.</p>
-<details><summary>Hint</summary><p>FCGX_GetStr() has read at most MAX_BODY + 1 bytes, and length says how many.</p>
+<details><summary>Hint</summary>
+<p>FCGX_GetStr() has read at most MAX_BODY + 1 bytes, and length says how many.</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Return FALSE when the label has less than 1 or more than MAX_LABEL characters.</p>
-<details><summary>Hint</summary><p>length counts characters, not bytes: an å is one character, but two bytes.</p>
+<details><summary>Hint</summary>
+<p>length counts characters, not bytes: an å is one character, but two bytes.</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Refuse a request that isn&#39;t application/json: answer with the status 415 Unsupported Media Type and the text Send application/json, and return.</p>
-<details><summary>Hint</summary><p>variable(request, &quot;CONTENT_TYPE&quot;) gives the type, which can have more behind it, such as a character set. So compare only the start, with g_str_has_prefix().</p>
+<details><summary>Hint</summary>
+<p>variable(request, &quot;CONTENT_TYPE&quot;) gives the type, which can have more behind it, such as a character set. So compare only the start, with g_str_has_prefix().</p>
 </details>
 </li>
 <li><p><code>app/main.c</code>: Answer the request with answer(), and then send the answer with FCGX_Finish_r().</p>
-<details><summary>Hint</summary><p>Both take &amp;request, and answer() also needs &amp;app.</p>
+<details><summary>Hint</summary>
+<p>Both take &amp;request, and answer() also needs &amp;app.</p>
 </details></li>
 </ol>
-<!-- /exercise-steps --><h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
+<!-- /exercise-steps -->
+<h2 id="build-it-with-ai"><a class="anchor" href="#build-it-with-ai" aria-hidden="true">#</a>Build it with AI</h2>
 <p>An AI assistant can explain this app, change it, and help when something breaks. <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/06-ai/">Foundations lesson 6</a> shows how. Try the <em>Change it</em> exercise below yourself first, then with the assistant, and compare.</p>
 <p><strong>Understand it.</strong> In <strong>Ask</strong> mode:</p>
 <div class="code"><span class="lang">text</span><button type="button" class="copy" aria-label="Copy code">Copy</button><pre><code>In lessons/01-fastcgi/app/main.c, follow a POST to label.cgi from FCGX_Accept_r() to the answer. Name every check it passes, and say what each one protects against.</code></pre></div>
@@ -249,14 +257,22 @@ if (length &gt; MAX_BODY) {
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary><code>Could not start FastCGI</code></summary><p><code>FCGI_SOCKET_NAME</code> isn&#39;t set. The camera sets it only when the manifest has an <code>httpConfig</code> entry with the type <code>fastCgi</code>, and only when it starts the app itself.</p>
-</details><details>
-<summary>The camera answers 503</summary><p>The web server can&#39;t reach the app. Check that the app is running, and that the log has the line <code>Waiting for requests on ...</code>.</p>
-</details><details>
-<summary>The camera answers 404</summary><p>The address is <code>/local/web_fcgi/status.cgi</code>: the app&#39;s name, then the <code>name</code> from the manifest. After a change in the manifest, install the app again.</p>
-</details><details>
-<summary><code>{"error":"Use GET status.cgi or POST label.cgi"}</code></summary><p>The method is wrong. A browser&#39;s address bar always sends a <code>GET</code>, so you can&#39;t open <code>label.cgi</code> there.</p>
-</details><h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
+<summary><code>Could not start FastCGI</code></summary>
+<p><code>FCGI_SOCKET_NAME</code> isn&#39;t set. The camera sets it only when the manifest has an <code>httpConfig</code> entry with the type <code>fastCgi</code>, and only when it starts the app itself.</p>
+</details>
+<details>
+<summary>The camera answers 503</summary>
+<p>The web server can&#39;t reach the app. Check that the app is running, and that the log has the line <code>Waiting for requests on ...</code>.</p>
+</details>
+<details>
+<summary>The camera answers 404</summary>
+<p>The address is <code>/local/web_fcgi/status.cgi</code>: the app&#39;s name, then the <code>name</code> from the manifest. After a change in the manifest, install the app again.</p>
+</details>
+<details>
+<summary><code>{"error":"Use GET status.cgi or POST label.cgi"}</code></summary>
+<p>The method is wrong. A browser&#39;s address bar always sends a <code>GET</code>, so you can&#39;t open <code>label.cgi</code> there.</p>
+</details>
+<h2 id="axiss-examples"><a class="anchor" href="#axiss-examples" aria-hidden="true">#</a>Axis&#39;s examples</h2>
 <p>Axis&#39;s own example code for the same thing, to compare with:</p>
 <ul>
 <li><a href="https://github.com/AxisCommunications/acap-native-sdk-examples/tree/main/web-server/http-requests-using-fastcgi" target="_blank" rel="noopener"><code>http-requests-using-fastcgi</code></a>: answers with a small HTML page, and reads values from the address with the uriparser library. It puts the text from the address into the page as it is, so escape it before you use that idea in an app of your own.</li>

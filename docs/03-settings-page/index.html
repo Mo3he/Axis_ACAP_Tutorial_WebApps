@@ -169,7 +169,8 @@ curl --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/applications/control.cgi?action=start&amp;package=web_page&quot;
 curl -s --anyauth -u &quot;$CAM_USER:$CAM_PASS&quot; \
   &quot;http://$CAM/axis-cgi/admin/systemlog.cgi&quot; | grep -i web_page</code></pre></div>
-</div></div><p>Then open the page: on the camera&#39;s web page, go to <strong>Apps</strong>, and open the app&#39;s settings. Or go straight to <code>http://&lt;camera address&gt;/local/web_page/index.html</code>.</p>
+</div></div>
+<p>Then open the page: on the camera&#39;s web page, go to <strong>Apps</strong>, and open the app&#39;s settings. Or go straight to <code>http://&lt;camera address&gt;/local/web_page/index.html</code>.</p>
 <h2 id="what-you-should-see"><a class="anchor" href="#what-you-should-see" aria-hidden="true">#</a>What you should see</h2>
 <figure><img src="images/page.webp?v=ddc0333130" alt="The page: the name Hallway camera, the load now with a chart and a dashed line at the limit, and a form with the name, the load limit and the seconds between measurements. Below the Save button it says Saved." loading="lazy"></figure>
 <p>The chart moves with every measurement. Change the name and the limit, and select <strong>Save</strong>: the title and the line follow at once, without loading the page again. The log says who did it:</p>
@@ -254,16 +255,26 @@ if (wrong) {
 </div>
 <h2 id="if-something-goes-wrong"><a class="anchor" href="#if-something-goes-wrong" aria-hidden="true">#</a>If something goes wrong</h2>
 <details>
-<summary>The page stays at <code>Connecting</code></summary><p>A script didn&#39;t load. Open the browser&#39;s developer tools (F12) and look for a red line in the <strong>Console</strong>. A <code>404</code> for a <code>.js</code> file means that its name is wrong, or that it starts with <code>api</code>.</p>
-</details><details>
-<summary><code>No connection to the app</code></summary><p>The page is open, but the app doesn&#39;t answer. Check that it runs, and read its log. Ten others watching at the same time also gives this message. The page keeps trying by itself.</p>
-</details><details>
-<summary>Your change in the page doesn't show</summary><p>The page&#39;s files are in the package: build and install the app again, and then reload the page.</p>
-</details><details>
-<summary><code>Using the standard settings: ...</code></summary><p>A stored parameter has a value the app doesn&#39;t accept. The rest of the line says which one. Save the settings once in the page to replace it.</p>
-</details><details>
-<summary><code>Could not listen on port 2312</code></summary><p>Another program uses the port. Change it in both places: <code>PORT</code> in <code>main.c</code> and <code>target</code> in <code>manifest.json</code>.</p>
-</details><h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
+<summary>The page stays at <code>Connecting</code></summary>
+<p>A script didn&#39;t load. Open the browser&#39;s developer tools (F12) and look for a red line in the <strong>Console</strong>. A <code>404</code> for a <code>.js</code> file means that its name is wrong, or that it starts with <code>api</code>.</p>
+</details>
+<details>
+<summary><code>No connection to the app</code></summary>
+<p>The page is open, but the app doesn&#39;t answer. Check that it runs, and read its log. Ten others watching at the same time also gives this message. The page keeps trying by itself.</p>
+</details>
+<details>
+<summary>Your change in the page doesn't show</summary>
+<p>The page&#39;s files are in the package: build and install the app again, and then reload the page.</p>
+</details>
+<details>
+<summary><code>Using the standard settings: ...</code></summary>
+<p>A stored parameter has a value the app doesn&#39;t accept. The rest of the line says which one. Save the settings once in the page to replace it.</p>
+</details>
+<details>
+<summary><code>Could not listen on port 2312</code></summary>
+<p>Another program uses the port. Change it in both places: <code>PORT</code> in <code>main.c</code> and <code>target</code> in <code>manifest.json</code>.</p>
+</details>
+<h2 id="next"><a class="anchor" href="#next" aria-hidden="true">#</a>Next</h2>
 <p>This is the last lesson of this track so far. For more ideas, look at the <a href="https://axis.mohome.net/Axis_ACAP_Tutorials/">other tracks</a>.</p>
 
       <nav class="pager" aria-label="Lesson navigation">
